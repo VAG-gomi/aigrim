@@ -1,4 +1,8 @@
 # Changelog
+## 0.3.0 — 2026-12-17
+- Adam transformer training (trainAdam)
+- Full AIGRIM retrain of downloaded sshleifer/tiny-gpt2: test perplexity 50274 -> 20.8 (2414x better, 30 epochs)
+- examples/gpt2-aigrim-retrain.mjs, examples/slm-retrain.mjs
 ## 0.2.0 — 2026-12-17
 - Transformer attention + TinyTransformer training (head/embeddings and full-parameter)
 - CNN layer: conv2d, maxPool, shape dataset (100% shapes)

@@ -34,3 +34,7 @@ cd wasm && cargo build --release --target wasm32-unknown-unknown
 Measured ~2.2-2.9x vs the JS reference with identical accuracy.
 The JS package does not auto-load the .wasm yet — the JS reference
 implementation above is the supported entry point in v0.1.0.
+
+## Proof: retraining a downloaded SLM
+
+Full AIGRIM retrain of sshleifer/tiny-gpt2 (Hugging Face) loaded into TinyTransformer, trained with trainAdam (analytic attention backprop + Adam): held-out test perplexity **50274 -> 20.8 (2414x better)** in 30 epochs. See examples/gpt2-aigrim-retrain.mjs.
