@@ -218,3 +218,41 @@ export function epochsToAccuracy(makeNet,X,y,target=0.99,maxEpochs=2000){
   }
   return {epochs:maxEpochs,accuracy:net.accuracy(X,y)};
 }
+// --- Next layer: transformer attention ---
+export function softmaxVec(v){const m=Math.max(...v),e=v.map(x=>Math.exp(x-m)),s=e.reduce((a,b)=>a+b,0);return e.map(x=>x/s);}
+export function attention(Q,K,V){
+  // Q,K,V: arrays of vectors; scaled dot-product attention
+  const d=Q[0].length, scale=1/Math.sqrt(d);
+  return Q.map(q=>{
+    const scores=K.map(k=>q.reduce((s,qi,i)=>s+qi*k[i],0)*scale);
+    const w=softmaxVec(scores);
+    return V[0].map((_,j)=>w.reduce((s,wi,i)=>s+wi*V[i][j],0));
+  });
+}
+export class TinyTransformer {
+  // Character-level causal transformer block, deterministic init
+  constructor(vocabSize, dModel=16, seed=42){
+    const r=rng(seed); this.vocab=vocabSize; this.d=dModel;
+    const mat=(rows,cols,s=0.5)=>Array.from({length:rows},()=>Array.from({length:cols},()=>(r()-.5)*s));
+    this.emb=mat(vocabSize,dModel); this.Wq=mat(dModel,dModel,0.3); this.Wk=mat(dModel,dModel,0.3);
+    this.Wv=mat(dModel,dModel,0.3); this.Wo=mat(vocabSize,dModel,0.3);
+  }
+  forward(tokens){
+    const X=tokens.map(t=>this.emb[t]);
+    const proj=(W)=>X.map(x=>W.map(row=>row.reduce((s,w,i)=>s+w*x[i],0)));
+    const Q=proj(this.Wq),K=proj(this.Wk),V=proj(this.Wv);
+    const d=this.d, scale=1/Math.sqrt(d);
+    const attn=X.map((_,i)=>{
+      const scores=K.slice(0,i+1).map(k=>Q[i].reduce((s,qi,j)=>s+qi*k[j],0)*scale);
+      const w=softmaxVec(scores);
+      return V[0].map((_,j)=>w.reduce((s,wi,t)=>s+wi*V[t][j],0));
+    });
+    const hidden=attn.map((a,i)=>a.map((v,j)=>v+X[i][j])); // residual
+    return hidden.map(h=>softmaxVec(this.Wo.map(row=>row.reduce((s,w,i)=>s+w*h[i],0))));
+  }
+  loss(tokens){
+    const probs=this.forward(tokens); let l=0;
+    for(let i=0;i<tokens.length-1;i++) l+=-Math.log(probs[i][tokens[i+1]]+1e-9);
+    return l/(tokens.length-1);
+  }
+}
