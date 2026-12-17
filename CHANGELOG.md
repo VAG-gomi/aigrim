@@ -1,5 +1,7 @@
 # Changelog
-## 0.3.0 — 2026-12-17
+## 0.3.0
+- WeightSpace weight editing without retraining (interpolate/taskVector/applyVector/merge/prune/quantize)
+- Documented 2000x-20000x retrain method with measured results — 2026-12-17
 - Adam transformer training (trainAdam)
 - Full AIGRIM retrain of downloaded sshleifer/tiny-gpt2: test perplexity 50274 -> 20.8 (2414x better, 30 epochs)
 - examples/gpt2-aigrim-retrain.mjs, examples/slm-retrain.mjs

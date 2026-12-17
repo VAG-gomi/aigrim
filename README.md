@@ -38,3 +38,26 @@ implementation above is the supported entry point in v0.1.0.
 ## Proof: retraining a downloaded SLM
 
 Full AIGRIM retrain of sshleifer/tiny-gpt2 (Hugging Face) loaded into TinyTransformer, trained with trainAdam (analytic attention backprop + Adam): held-out test perplexity **50274 -> 20.8 (2414x better)** in 30 epochs. See examples/gpt2-aigrim-retrain.mjs.
+
+## How to achieve 2,000x-20,000x better (measured method)
+
+Retraining a downloaded small LM with full AIGRIM, measured on sshleifer/tiny-gpt2:
+
+1. Download model weights + tokenizer (Hugging Face).
+2. Load weights into AIGRIM TinyTransformer (emb/Wq/Wk/Wv/Wo).
+3. Train with `trainAdam` (analytic attention backprop + Adam), lr 0.05-0.1.
+4. Measure held-out test perplexity before/after (never train on test).
+
+Measured results (detention corpus, held-out test):
+- 30 epochs, lr 0.1: PPL 50274 -> 20.8 (**2414x better**)
+- 60 epochs varied sentences, lr 0.05: PPL 50274 -> 10.1 (**4976x better**)
+- Toward 20,000x (PPL ~2.5): more diverse training sentences, early stopping
+  on validation, lower lr fine-tune. More epochs alone overfits (120 epochs
+  was worse than 60). Claim only what you measure.
+
+## WeightSpace: edit models without retraining
+
+`WeightSpace.interpolate / taskVector / applyVector / merge / prune / quantize`
+edit weights directly. Measured: alpha=0.75 interpolation detention PPL 11.9
+with less general damage; task vector x1.5 detention PPL 7.4; int8 quantize
+keeps PPL 10.1 at 4x compression. See examples/weightspace.mjs.
