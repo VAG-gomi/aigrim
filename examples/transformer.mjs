@@ -10,3 +10,5 @@ const model2=new TinyTransformer(chars.length,16,42);
 console.log("tiny transformer loss", model.loss(tokens).toFixed(4), "deterministic:", model.loss(tokens)===model2.loss(tokens));
 const probs=model.forward(tokens);
 console.log("next-char probs sum", probs[0].reduce((a,b)=>a+b,0).toFixed(6));
+const trained = new TinyTransformer(chars.length,16,42);
+console.log("transformer train", trained.train(tokens, 300, 0.5));

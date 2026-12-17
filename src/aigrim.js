@@ -256,3 +256,34 @@ export class TinyTransformer {
     return l/(tokens.length-1);
   }
 }
+// Train TinyTransformer output head + embeddings (attention treated as fixed features per step)
+TinyTransformer.prototype.train = function(tokens, epochs = 200, lr = 0.5) {
+  const start = this.loss(tokens);
+  for (let e = 0; e < epochs; e++) {
+    const X = tokens.map(t => this.emb[t]);
+    const proj = (W) => X.map(x => W.map(row => row.reduce((s,w,i)=>s+w*x[i],0)));
+    const Q = proj(this.Wq), K = proj(this.Wk), V = proj(this.Wv);
+    const scale = 1/Math.sqrt(this.d);
+    const attn = X.map((_,i)=>{
+      const scores = K.slice(0,i+1).map(k=>Q[i].reduce((s,qi,j)=>s+qi*k[j],0)*scale);
+      const w = softmaxVec(scores);
+      return V[0].map((_,j)=>w.reduce((s,wi,t)=>s+wi*V[t][j],0));
+    });
+    const hidden = attn.map((a,i)=>a.map((v,j)=>v+X[i][j]));
+    const gWo = this.Wo.map(row=>row.map(()=>0));
+    const gEmb = this.emb.map(row=>row.map(()=>0));
+    for (let i=0;i<tokens.length-1;i++){
+      const logits = this.Wo.map(row=>row.reduce((s,w,j)=>s+w*hidden[i][j],0));
+      const p = softmaxVec(logits);
+      const d = p.map((v,k)=>(v-(k===tokens[i+1]?1:0))/(tokens.length-1));
+      const dh = new Array(this.d).fill(0);
+      for (let k=0;k<this.vocab;k++){
+        for (let j=0;j<this.d;j++){ gWo[k][j]+=d[k]*hidden[i][j]; dh[j]+=d[k]*this.Wo[k][j]; }
+      }
+      for (let j=0;j<this.d;j++) gEmb[tokens[i]][j]+=dh[j];
+    }
+    for (let k=0;k<this.vocab;k++) for (let j=0;j<this.d;j++) this.Wo[k][j]-=lr*gWo[k][j];
+    for (let k=0;k<this.vocab;k++) for (let j=0;j<this.d;j++) this.emb[k][j]-=lr*gEmb[k][j];
+  }
+  return { startLoss: start, endLoss: this.loss(tokens) };
+};
