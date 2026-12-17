@@ -13,3 +13,24 @@ console.log(benchmark({hidden:16})); // measured samples/sec
 Reference first, compile core, codegen, parallel, identical results, real benchmarks, user defect hunt.
 Roadmap: WASM core -> codegen loops -> workers -> WebGPU -> FPGA.
 Honest scope: fastest for learning/small-medium nets/browser-edge; not a GPU-cluster PyTorch replacement.
+
+## Run it (from a clone)
+```sh
+git clone https://github.com/VAG-gomi/aigrim.git
+cd aigrim
+npm test            # xor/moons/circles/spiral + determinism gate
+node examples/datatypes.mjs
+node examples/optimizers.mjs
+node examples/sweep.mjs
+```
+No dependencies. Node 18+.
+
+## WASM core (honest status)
+The Rust training core source is in `wasm/`. Build it with:
+```sh
+rustup target add wasm32-unknown-unknown
+cd wasm && cargo build --release --target wasm32-unknown-unknown
+```
+Measured ~2.2-2.9x vs the JS reference with identical accuracy.
+The JS package does not auto-load the .wasm yet — the JS reference
+implementation above is the supported entry point in v0.1.0.
