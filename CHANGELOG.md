@@ -1,4 +1,7 @@
 # Changelog
+## 0.4.0 — 2026-12-17
+- WeightSpace safety limits by model size (limits/safeApply)
+- Medium-model task-vector dial measured on DistilGPT-2 (181x both-better at alpha 0.5, sweet spot 0.35)
 ## 0.3.0
 - WeightSpace weight editing without retraining (interpolate/taskVector/applyVector/merge/prune/quantize)
 - Documented 2000x-20000x retrain method with measured results — 2026-12-17

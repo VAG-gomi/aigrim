@@ -69,3 +69,15 @@ tiny (<5M) maxAlpha 0.5 (edits cannot create knowledge), small (<50M) 0.75,
 medium (50M-3B) sweetSpot 0.5 maxAlpha 0.75 hardStop 1.25, big (>3B) 0.5.
 Forcing alpha past the limit collapses general text (measured DistilGPT-2:
 alpha 1.25 general PPL 707, alpha 3 general PPL ~2e9). safeApply clamps.
+
+## Medium-model WeightSpace (DistilGPT-2, measured)
+
+Detention task vector (AIGRIM Adam, frozen body, tied head) dialed into
+DistilGPT-2 (82M) by interpolation, no retraining at dial time:
+alpha 0.5 detention PPL 16867->93.2 (181x), general 72.1->60.4 (both better);
+alpha 1.0 detention 18.3 (922x), general 164.3; alpha 1.25 peak 975x then
+collapse (alpha 3 general PPL ~2e9). Practical generation sweet spot
+alpha~0.35 (alpha>=0.5 loops). int8 vector 148MB->38.6MB PPL unchanged.
+WeightSpace.limits/safeApply clamp alpha by model size so brokenness
+does not appear. Chat ability is NOT created by weight dials: base model
+was never instruction-tuned.
