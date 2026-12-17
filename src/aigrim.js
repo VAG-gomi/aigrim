@@ -377,7 +377,8 @@ export function analyticGrads(model, tokens) {
   const dX = zeros(T,d), dQ = zeros(T,d), dK = zeros(T,d), dV = zeros(T,d);
   const n = T-1;
   for (let i=0;i<n;i++){
-    const logits = model.Wo.map(row=>row.reduce((s,w,j)=>s+w*hidden[i][j],0));
+    const logits = new Array(vocab);
+    for(let k=0;k<vocab;k++){let s2=0;const row=model.Wo[k];for(let j=0;j<d;j++)s2+=row[j]*hidden[i][j];logits[k]=s2;}
     const p = softmaxVec(logits);
     const dl = p.map((v,k)=>(v-(k===tokens[i+1]?1:0))/n);
     const dh = new Array(d).fill(0);
@@ -440,4 +441,56 @@ TinyTransformer.prototype.trainAdam = function(tokens, epochs=200, lr=0.05) {
     }
   }
   return {startLoss,endLoss:this.loss(tokens)};
+};
+// --- Weight-space program: edit models without retraining ---
+export const WeightSpace = {
+  // interpolate two models' weights: alpha=0 -> A, alpha=1 -> B
+  interpolate(A, B, alpha) {
+    const out = {};
+    for (const k of Object.keys(A))
+      out[k] = A[k].map((row,r)=>row.map((v,c)=>v+(B[k][r][c]-v)*alpha));
+    return out;
+  },
+  // task vector: what retraining changed, as a portable direction
+  taskVector(base, tuned) {
+    const out = {};
+    for (const k of Object.keys(base))
+      out[k] = base[k].map((row,r)=>row.map((v,c)=>tuned[k][r][c]-v));
+    return out;
+  },
+  // apply a task vector at any strength, no training
+  applyVector(base, vector, strength=1) {
+    const out = {};
+    for (const k of Object.keys(base))
+      out[k] = base[k].map((row,r)=>row.map((v,c)=>v+vector[k][r][c]*strength));
+    return out;
+  },
+  // merge many models by averaging (model soup)
+  merge(models) {
+    const out = {};
+    for (const k of Object.keys(models[0]))
+      out[k] = models[0][k].map((row,r)=>row.map((_,c)=>
+        models.reduce((s,m)=>s+m[k][r][c],0)/models.length));
+    return out;
+  },
+  // prune smallest weights to zero (sparsity)
+  prune(weights, fraction=0.5) {
+    const out = {};
+    for (const k of Object.keys(weights)) {
+      const flat = weights[k].flat().map(Math.abs).sort((a,b)=>a-b);
+      const cut = flat[Math.floor(flat.length*fraction)] || 0;
+      out[k] = weights[k].map(row=>row.map(v=>Math.abs(v)<=cut?0:v));
+    }
+    return out;
+  },
+  // quantize to int8 grid and back (compression)
+  quantize(weights) {
+    const out = {};
+    for (const k of Object.keys(weights)) {
+      const max = Math.max(...weights[k].flat().map(Math.abs)) || 1;
+      const scale = max/127;
+      out[k] = weights[k].map(row=>row.map(v=>Math.round(v/scale)*scale));
+    }
+    return out;
+  },
 };
