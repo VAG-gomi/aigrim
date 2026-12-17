@@ -420,3 +420,24 @@ TinyTransformer.prototype.trainAnalytic = function(tokens, epochs=200, lr=0.5){
   }
   return { startLoss, endLoss: model.loss(tokens) };
 }
+// Adam training for TinyTransformer (AIGRIM optimizer layer)
+TinyTransformer.prototype.trainAdam = function(tokens, epochs=200, lr=0.05) {
+  const startLoss=this.loss(tokens);
+  const names=["emb","Wq","Wk","Wv","Wo"];
+  const m={},v={};
+  for(const n of names){m[n]=this[n].map(r=>r.map(()=>0));v[n]=this[n].map(r=>r.map(()=>0));}
+  for(let step=1;step<=epochs;step++){
+    const g=analyticGrads(this,tokens);
+    for(const n of names){
+      const M=this[n],G=g[n];
+      for(let r=0;r<M.length;r++)for(let c=0;c<M[r].length;c++){
+        m[n][r][c]=0.9*m[n][r][c]+0.1*G[r][c];
+        v[n][r][c]=0.999*v[n][r][c]+0.001*G[r][c]*G[r][c];
+        const mh=m[n][r][c]/(1-Math.pow(0.9,step));
+        const vh=v[n][r][c]/(1-Math.pow(0.999,step));
+        M[r][c]-=lr*mh/(Math.sqrt(vh)+1e-8);
+      }
+    }
+  }
+  return {startLoss,endLoss:this.loss(tokens)};
+};

@@ -12,6 +12,6 @@ const model=new TinyTransformer(50257,2,42);
 model.emb=w.emb; model.Wq=w.Wq; model.Wk=w.Wk; model.Wv=w.Wv; model.Wo=w.Wo;
 console.log("AIGRIM SLM before: test loss",model.loss(testIds),"test PPL",Math.exp(model.loss(testIds)));
 const t0=performance.now();
-const r=model.trainAnalytic(trainIds,30,2.0);
-console.log("AIGRIM trainAnalytic:",r,"ms",(performance.now()-t0).toFixed(0));
+const r=model.trainAdam(trainIds,30,0.1);
+console.log("AIGRIM trainAdam:",r,"ms",(performance.now()-t0).toFixed(0));
 console.log("AIGRIM SLM after: test loss",model.loss(testIds),"test PPL",Math.exp(model.loss(testIds)));
