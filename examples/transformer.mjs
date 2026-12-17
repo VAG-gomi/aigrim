@@ -12,3 +12,5 @@ const probs=model.forward(tokens);
 console.log("next-char probs sum", probs[0].reduce((a,b)=>a+b,0).toFixed(6));
 const trained = new TinyTransformer(chars.length,16,42);
 console.log("transformer train", trained.train(tokens, 300, 0.5));
+const full = new TinyTransformer(chars.length, 8, 42);
+console.log("transformer full train", full.trainFull(tokens, 40, 0.5));

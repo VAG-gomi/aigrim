@@ -287,3 +287,69 @@ TinyTransformer.prototype.train = function(tokens, epochs = 200, lr = 0.5) {
   }
   return { startLoss: start, endLoss: this.loss(tokens) };
 };
+// Full-parameter transformer training via deterministic numerical gradients (tiny models)
+TinyTransformer.prototype.trainFull = function(tokens, epochs = 60, lr = 0.5) {
+  const params = [];
+  const collect = (mat) => mat.forEach(row => row.forEach((_, j) => params.push([row, j])));
+  collect(this.emb); collect(this.Wq); collect(this.Wk); collect(this.Wv); collect(this.Wo);
+  const start = this.loss(tokens), eps = 1e-5;
+  for (let e = 0; e < epochs; e++) {
+    const grads = params.map(([row, j]) => {
+      const orig = row[j];
+      row[j] = orig + eps; const lp = this.loss(tokens);
+      row[j] = orig - eps; const lm = this.loss(tokens);
+      row[j] = orig;
+      return (lp - lm) / (2 * eps);
+    });
+    params.forEach(([row, j], i) => { row[j] -= lr * grads[i]; });
+  }
+  return { startLoss: start, endLoss: this.loss(tokens), params: params.length };
+};
+// --- CNN layer: convolution + pooling + classifier ---
+export function conv2d(img, kernel) {
+  const H = img.length, W = img[0].length, k = kernel.length;
+  const out = [];
+  for (let i = 0; i <= H - k; i++) {
+    const row = [];
+    for (let j = 0; j <= W - k; j++) {
+      let s = 0;
+      for (let a = 0; a < k; a++) for (let b = 0; b < k; b++) s += img[i+a][j+b] * kernel[a][b];
+      row.push(Math.max(0, s)); // ReLU
+    }
+    out.push(row);
+  }
+  return out;
+}
+export function maxPool(img, size = 2) {
+  const out = [];
+  for (let i = 0; i + size <= img.length; i += size) {
+    const row = [];
+    for (let j = 0; j + size <= img[0].length; j += size) {
+      let m = -Infinity;
+      for (let a = 0; a < size; a++) for (let b = 0; b < size; b++) m = Math.max(m, img[i+a][j+b]);
+      row.push(m);
+    }
+    out.push(row);
+  }
+  return out;
+}
+export function shapeDataset(n = 200, seed = 42) {
+  // 8x8 images: class 0 = horizontal bar, class 1 = vertical bar
+  const r = rng(seed), X = [], y = [];
+  for (let i = 0; i < n; i++) {
+    const c = i % 2, img = Array.from({length:8},()=>new Array(8).fill(0));
+    const pos = 1 + Math.floor(r() * 6);
+    for (let j = 0; j < 8; j++) { if (c === 0) img[pos][j] = 1; else img[j][pos] = 1; }
+    for (let a = 0; a < 8; a++) for (let b = 0; b < 8; b++) img[a][b] += (r() - .5) * 0.1;
+    X.push(img); y.push(c);
+  }
+  return { X, y };
+}
+export function cnnFeatures(img) {
+  const hEdge = [[-1,-1,-1],[2,2,2],[-1,-1,-1]];
+  const vEdge = [[-1,2,-1],[-1,2,-1],[-1,2,-1]];
+  const f1 = maxPool(conv2d(img, hEdge)).flat();
+  const f2 = maxPool(conv2d(img, vEdge)).flat();
+  const s1 = f1.reduce((a,b)=>a+b,0), s2 = f2.reduce((a,b)=>a+b,0);
+  return [s1, s2];
+}
