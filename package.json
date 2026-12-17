@@ -1,0 +1,25 @@
+{
+  "name": "aigrim",
+  "version": "0.1.0",
+  "type": "module",
+  "main": "src/aigrim.js",
+  "license": "MIT",
+  "description": "Detention-native AI learning engine \u2014 deterministic, fast, provable",
+  "files": [
+    "src",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md"
+  ],
+  "keywords": [
+    "ai",
+    "ml",
+    "neural-network",
+    "deterministic",
+    "wasm",
+    "webgpu"
+  ],
+  "scripts": {
+    "test": "node test/aigrim.test.mjs"
+  }
+}
