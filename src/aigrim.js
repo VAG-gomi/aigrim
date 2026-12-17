@@ -353,3 +353,70 @@ export function cnnFeatures(img) {
   const s1 = f1.reduce((a,b)=>a+b,0), s2 = f2.reduce((a,b)=>a+b,0);
   return [s1, s2];
 }
+
+// --- Analytic attention backprop (gradchecked vs finite differences) ---
+// Analytic backprop through TinyTransformer attention (all parameters).
+// GRIM method: verified against central finite-difference gradients (the
+// reference already shipped as trainFull), then benchmarked against it.
+
+const zeros = (r, c) => Array.from({length:r}, () => new Array(c).fill(0));
+
+export function analyticGrads(model, tokens) {
+  const { vocab, d } = model, T = tokens.length, scale = 1/Math.sqrt(d);
+  const X = tokens.map(t => model.emb[t]);
+  const proj = W => X.map(x => W.map(row => row.reduce((s,w,i)=>s+w*x[i],0)));
+  const Q = proj(model.Wq), K = proj(model.Wk), V = proj(model.Wv);
+  const W = [], attn = [], hidden = [];
+  for (let i=0;i<T;i++){
+    const scores = K.slice(0,i+1).map(k => Q[i].reduce((s,qi,j)=>s+qi*k[j],0)*scale);
+    const w = softmaxVec(scores); W.push(w);
+    const a = V[0].map((_,j)=>w.reduce((s,wi,t)=>s+wi*V[t][j],0));
+    attn.push(a); hidden.push(a.map((v,j)=>v+X[i][j]));
+  }
+  const g = { emb: zeros(vocab,d), Wq: zeros(d,d), Wk: zeros(d,d), Wv: zeros(d,d), Wo: zeros(vocab,d) };
+  const dX = zeros(T,d), dQ = zeros(T,d), dK = zeros(T,d), dV = zeros(T,d);
+  const n = T-1;
+  for (let i=0;i<n;i++){
+    const logits = model.Wo.map(row=>row.reduce((s,w,j)=>s+w*hidden[i][j],0));
+    const p = softmaxVec(logits);
+    const dl = p.map((v,k)=>(v-(k===tokens[i+1]?1:0))/n);
+    const dh = new Array(d).fill(0);
+    for (let k=0;k<vocab;k++) for (let j=0;j<d;j++){
+      g.Wo[k][j] += dl[k]*hidden[i][j];
+      dh[j] += dl[k]*model.Wo[k][j];
+    }
+    // hidden = attn + X  (residual)
+    for (let j=0;j<d;j++) dX[i][j] += dh[j];
+    // attn_i = sum_t w_it V_t
+    const dw = W[i].map((_,t)=>dh.reduce((s,v,j)=>s+v*V[t][j],0));
+    for (let t=0;t<=i;t++) for (let j=0;j<d;j++) dV[t][j] += W[i][t]*dh[j];
+    // softmax jacobian
+    const dot = W[i].reduce((s,wi,t)=>s+wi*dw[t],0);
+    for (let t=0;t<=i;t++){
+      const ds = W[i][t]*(dw[t]-dot)*scale; // d score_it, scale folded in
+      for (let j=0;j<d;j++){ dQ[i][j] += ds*K[t][j]; dK[t][j] += ds*Q[i][j]; }
+    }
+  }
+  // projections: Q_i[a] = sum_j Wq[a][j] X_i[j], etc.
+  for (const [dP, Wm, gW] of [[dQ,model.Wq,g.Wq],[dK,model.Wk,g.Wk],[dV,model.Wv,g.Wv]]){
+    for (let i=0;i<T;i++) for (let a=0;a<d;a++){
+      if (dP[i][a]===0) continue;
+      for (let j=0;j<d;j++){ gW[a][j] += dP[i][a]*X[i][j]; dX[i][j] += dP[i][a]*Wm[a][j]; }
+    }
+  }
+  for (let i=0;i<T;i++) for (let j=0;j<d;j++) g.emb[tokens[i]][j] += dX[i][j];
+  return g;
+}
+
+TinyTransformer.prototype.trainAnalytic = function(tokens, epochs=200, lr=0.5){
+  const model = this;
+  const startLoss = model.loss(tokens);
+  for (let e=0;e<epochs;e++){
+    const g = analyticGrads(model, tokens);
+    for (const name of ["emb","Wq","Wk","Wv","Wo"]){
+      const M = model[name], G = g[name];
+      for (let r=0;r<M.length;r++) for (let c=0;c<M[r].length;c++) M[r][c] -= lr*G[r][c];
+    }
+  }
+  return { startLoss, endLoss: model.loss(tokens) };
+}

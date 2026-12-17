@@ -14,3 +14,5 @@ const trained = new TinyTransformer(chars.length,16,42);
 console.log("transformer train", trained.train(tokens, 300, 0.5));
 const full = new TinyTransformer(chars.length, 8, 42);
 console.log("transformer full train", full.trainFull(tokens, 40, 0.5));
+const analytic = new TinyTransformer(chars.length, 8, 42);
+console.log("transformer analytic train", analytic.trainAnalytic(tokens, 200, 0.5));
