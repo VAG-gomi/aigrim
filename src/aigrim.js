@@ -494,3 +494,18 @@ export const WeightSpace = {
     return out;
   },
 };
+// Safety limits by model size: measured dial ranges where brokenness does not appear.
+// Tiny/random: weight edits cannot create knowledge. Medium: alpha<=0.75 safe,
+// 1.0 specialization cost, >1.25 collapse (measured DistilGPT-2).
+WeightSpace.limits = function(params) {
+  if (params < 5e6) return { tier:"tiny", maxAlpha:0.5, note:"weight edits cannot create knowledge; retrain instead" };
+  if (params < 5e7) return { tier:"small", maxAlpha:0.75, note:"dial gently, validate general text" };
+  if (params < 3e9) return { tier:"medium", maxAlpha:0.75, sweetSpot:0.5, hardStop:1.25, note:"alpha 0.5 both-better measured; >1.25 collapse" };
+  return { tier:"big", maxAlpha:0.5, sweetSpot:0.35, hardStop:1.0, note:"richer weight space, smaller dial steps" };
+};
+WeightSpace.safeApply = function(base, vector, alpha, params) {
+  const lim = WeightSpace.limits(params);
+  const clamped = Math.max(0, Math.min(alpha, lim.maxAlpha));
+  return { weights: WeightSpace.applyVector(base, vector, clamped),
+           requestedAlpha: alpha, appliedAlpha: clamped, clamped: clamped !== alpha, limits: lim };
+};

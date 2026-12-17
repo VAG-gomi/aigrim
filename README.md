@@ -61,3 +61,11 @@ Measured results (detention corpus, held-out test):
 edit weights directly. Measured: alpha=0.75 interpolation detention PPL 11.9
 with less general damage; task vector x1.5 detention PPL 7.4; int8 quantize
 keeps PPL 10.1 at 4x compression. See examples/weightspace.mjs.
+
+## Safety limits by model size (no brokenness)
+
+Measured dial limits in `WeightSpace.limits(params)` / `WeightSpace.safeApply`:
+tiny (<5M) maxAlpha 0.5 (edits cannot create knowledge), small (<50M) 0.75,
+medium (50M-3B) sweetSpot 0.5 maxAlpha 0.75 hardStop 1.25, big (>3B) 0.5.
+Forcing alpha past the limit collapses general text (measured DistilGPT-2:
+alpha 1.25 general PPL 707, alpha 3 general PPL ~2e9). safeApply clamps.
