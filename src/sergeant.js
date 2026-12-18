@@ -46,7 +46,7 @@ export function graftTarget(target, donor) {
     ? target.forEach((x, i) => fn(x, donor[i], i))
     : target.forEach((row, i) => row.forEach((x, j) => fn(x, donorAt(donor, i, j), i, j)));
   each((x, d) => { if (d !== undefined) { dSq += d * d; tSq += x * x; n++; } });
-  const scale = n && dSq > 0 ? Math.sqrt(tSq / n) / Math.sqrt(dSq / n) : 1;
+  const scale = n && dSq > 0 && tSq > 0 ? Math.sqrt(tSq / n) / Math.sqrt(dSq / n) : 1;
   if (is1D(target))
     return target.map((x, i) => donor[i] !== undefined ? donor[i] * scale : x);
   return target.map((row, i) => row.map((x, j) => {
