@@ -509,3 +509,57 @@ WeightSpace.safeApply = function(base, vector, alpha, params) {
   return { weights: WeightSpace.applyVector(base, vector, clamped),
            requestedAlpha: alpha, appliedAlpha: clamped, clamped: clamped !== alpha, limits: lim };
 };
+
+// Sergeant: weight transplant between models. Read another model's weights,
+// graft them into ours (shape-aligned, norm-matched), then stabilize the new
+// parameters with a weight-space dial schedule + retraining steps.
+export const Sergeant = {
+  // Align donor tensor to target shape: crop/pad with target values.
+  align(donor, target) {
+    const rows = target.length, cols = target[0].length;
+    const out = [];
+    for (let i = 0; i < rows; i++) {
+      const row = [];
+      for (let j = 0; j < cols; j++) {
+        const d = donor[i] && donor[i][j] !== undefined ? donor[i][j] : null;
+        row.push(d === null ? target[i][j] : d);
+      }
+      out.push(row);
+    }
+    return out;
+  },
+  // Match donor scale to target RMS so grafted weights don't shock the model.
+  normMatch(donor, target) {
+    const rms = m => Math.sqrt(m.flat().reduce((s, x) => s + x * x, 0) / m.flat().length) || 1;
+    const scale = rms(target) / rms(donor);
+    return donor.map(r => r.map(x => x * scale));
+  },
+  // Graft donor into target at strength alpha (0..1), norm-matched + aligned.
+  transplant(target, donor, alpha = 0.5) {
+    const aligned = Sergeant.normMatch(Sergeant.align(donor, target), target);
+    return target.map((row, i) => row.map((x, j) => x + (aligned[i][j] - x) * alpha));
+  },
+  // Stabilization schedule: dial alpha in gradually, retrain between steps.
+  // retrain(weights, alpha) -> loss; returns history. Stops if loss explodes.
+  stabilize(target, donor, retrain, steps = [0.1, 0.25, 0.5, 0.75, 1.0]) {
+    const history = []; let weights = target; let prevLoss = Infinity;
+    for (const alpha of steps) {
+      weights = Sergeant.transplant(target, donor, alpha);
+      const loss = retrain(weights, alpha);
+      history.push({ alpha, loss });
+      if (loss > prevLoss * 4) { history.push({ alpha, stopped: "loss explosion, dial back" }); break; }
+      prevLoss = loss;
+    }
+    return { weights, history };
+  },
+  // Read a safetensors-style header map {name:{shape}} and report graft plan.
+  graftPlan(targetShapes, donorShapes) {
+    const plan = [];
+    for (const name of Object.keys(targetShapes)) {
+      const t = targetShapes[name], d = donorShapes[name];
+      plan.push({ name, target: t, donor: d || null,
+        action: !d ? "keep (no donor)" : JSON.stringify(t) === JSON.stringify(d) ? "direct graft" : "align+crop/pad graft" });
+    }
+    return plan;
+  }
+};

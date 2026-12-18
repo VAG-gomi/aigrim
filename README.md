@@ -81,3 +81,14 @@ alpha~0.35 (alpha>=0.5 loops). int8 vector 148MB->38.6MB PPL unchanged.
 WeightSpace.limits/safeApply clamp alpha by model size so brokenness
 does not appear. Chat ability is NOT created by weight dials: base model
 was never instruction-tuned.
+
+## Sergeant: weight transplant + stabilization
+
+`Sergeant` reads another model's weights and grafts them into ours:
+`graftPlan(targetShapes, donorShapes)` reports direct vs align+crop/pad
+grafts; `transplant(target, donor, alpha)` norm-matches donor scale to
+target RMS (no shock) and dials in at alpha; `stabilize(target, donor,
+retrain)` raises alpha gradually (0.1->1.0), retraining between steps and
+stopping if loss explodes. WeightSpace + retraining stabilize the new
+parameters inside the host model. Honest limit: grafting transfers
+structure, not guaranteed intelligence; held-out evaluation decides.
