@@ -33,7 +33,7 @@ export function rms(m) {
   return Math.sqrt(flat.reduce((s, x) => s + x * x, 0) / flat.length) || 1;
 }
 export function normMatch(donor, target) {
-  const scale = rms(target) / rms(donor);
+  const rt=rms(target); const scale = rt===0 ? 1 : rt / rms(donor);
   return is1D(donor) ? donor.map(x => x * scale)
                      : donor.map(r => r.map(x => x * scale));
 }
