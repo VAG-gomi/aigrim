@@ -1,3 +1,7 @@
+# AIGRIM Sergeant
+
+One job: take another model's weights, implement them into a host model, stabilize the new parameters with weight-space + retraining, prove it held-out.
+
 # AIGRIM ◆ detention-native AI learning engine
 Same architecture as DGRIM, purpose: make AI learning faster.
 Deterministic seeded training — same seed, same result, provable.

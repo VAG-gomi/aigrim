@@ -1,10 +1,10 @@
 {
   "name": "aigrim",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "type": "module",
   "main": "src/aigrim.js",
   "license": "MIT",
-  "description": "Detention-native AI learning engine \u2014 deterministic, fast, provable",
+  "description": "AIGRIM Sergeant: read another model weights, graft them into a host, stabilize with weight-space dial + retraining, prove on held-out evaluation",
   "files": [
     "src",
     "README.md",
