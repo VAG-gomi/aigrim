@@ -1,5 +1,7 @@
 // AIGRIM — detention-native AI learning engine ◆
 // Deterministic seeded training: same seed, same result, provable.
+import { Sergeant } from "./sergeant.js";
+export { Sergeant };
 export function rng(seed) {
   let s = (seed >>> 0) || 1;
   return () => { s ^= s << 13; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; };
@@ -222,6 +224,7 @@ export function epochsToAccuracy(makeNet,X,y,target=0.99,maxEpochs=2000){
 export function softmaxVec(v){const m=Math.max(...v),e=v.map(x=>Math.exp(x-m)),s=e.reduce((a,b)=>a+b,0);return e.map(x=>x/s);}
 export function attention(Q,K,V){
   // Q,K,V: arrays of vectors; scaled dot-product attention
+  if(!Q.length||!K.length||!V.length) throw new RangeError('attention needs non-empty Q,K,V');
   const d=Q[0].length, scale=1/Math.sqrt(d);
   return Q.map(q=>{
     const scores=K.map(k=>q.reduce((s,qi,i)=>s+qi*k[i],0)*scale);
@@ -321,6 +324,7 @@ export function conv2d(img, kernel) {
   return out;
 }
 export function maxPool(img, size = 2) {
+  if(!Number.isInteger(size)||size<1) throw new RangeError('pool size must be positive integer');
   const out = [];
   for (let i = 0; i + size <= img.length; i += size) {
     const row = [];
@@ -498,9 +502,10 @@ export const WeightSpace = {
 // Tiny/random: weight edits cannot create knowledge. Medium: alpha<=0.75 safe,
 // 1.0 specialization cost, >1.25 collapse (measured DistilGPT-2).
 WeightSpace.limits = function(params) {
+  if(!Number.isFinite(params)||params<=0) throw new RangeError('params must be positive');
   if (params < 5e6) return { tier:"tiny", maxAlpha:0.5, note:"weight edits cannot create knowledge; retrain instead" };
   if (params < 5e7) return { tier:"small", maxAlpha:0.75, note:"dial gently, validate general text" };
-  if (params < 3e9) return { tier:"medium", maxAlpha:0.75, sweetSpot:0.5, hardStop:1.25, note:"alpha 0.5 both-better measured; >1.25 collapse" };
+  if (params < 3e9) return { tier:"medium", maxAlpha:0.2, sweetSpot:0.15, hardStop:0.5, note:"model-dependent: DistilGPT-2 tolerated 0.5, Qwen degrades by 0.25 and collapses at 0.5; conservative default, measure per model" };
   return { tier:"big", maxAlpha:0.5, sweetSpot:0.35, hardStop:1.0, note:"richer weight space, smaller dial steps" };
 };
 WeightSpace.safeApply = function(base, vector, alpha, params) {
@@ -508,58 +513,4 @@ WeightSpace.safeApply = function(base, vector, alpha, params) {
   const clamped = Math.max(0, Math.min(alpha, lim.maxAlpha));
   return { weights: WeightSpace.applyVector(base, vector, clamped),
            requestedAlpha: alpha, appliedAlpha: clamped, clamped: clamped !== alpha, limits: lim };
-};
-
-// Sergeant: weight transplant between models. Read another model's weights,
-// graft them into ours (shape-aligned, norm-matched), then stabilize the new
-// parameters with a weight-space dial schedule + retraining steps.
-export const Sergeant = {
-  // Align donor tensor to target shape: crop/pad with target values.
-  align(donor, target) {
-    const rows = target.length, cols = target[0].length;
-    const out = [];
-    for (let i = 0; i < rows; i++) {
-      const row = [];
-      for (let j = 0; j < cols; j++) {
-        const d = donor[i] && donor[i][j] !== undefined ? donor[i][j] : null;
-        row.push(d === null ? target[i][j] : d);
-      }
-      out.push(row);
-    }
-    return out;
-  },
-  // Match donor scale to target RMS so grafted weights don't shock the model.
-  normMatch(donor, target) {
-    const rms = m => Math.sqrt(m.flat().reduce((s, x) => s + x * x, 0) / m.flat().length) || 1;
-    const scale = rms(target) / rms(donor);
-    return donor.map(r => r.map(x => x * scale));
-  },
-  // Graft donor into target at strength alpha (0..1), norm-matched + aligned.
-  transplant(target, donor, alpha = 0.5) {
-    const aligned = Sergeant.normMatch(Sergeant.align(donor, target), target);
-    return target.map((row, i) => row.map((x, j) => x + (aligned[i][j] - x) * alpha));
-  },
-  // Stabilization schedule: dial alpha in gradually, retrain between steps.
-  // retrain(weights, alpha) -> loss; returns history. Stops if loss explodes.
-  stabilize(target, donor, retrain, steps = [0.1, 0.25, 0.5, 0.75, 1.0]) {
-    const history = []; let weights = target; let prevLoss = Infinity;
-    for (const alpha of steps) {
-      weights = Sergeant.transplant(target, donor, alpha);
-      const loss = retrain(weights, alpha);
-      history.push({ alpha, loss });
-      if (loss > prevLoss * 4) { history.push({ alpha, stopped: "loss explosion, dial back" }); break; }
-      prevLoss = loss;
-    }
-    return { weights, history };
-  },
-  // Read a safetensors-style header map {name:{shape}} and report graft plan.
-  graftPlan(targetShapes, donorShapes) {
-    const plan = [];
-    for (const name of Object.keys(targetShapes)) {
-      const t = targetShapes[name], d = donorShapes[name];
-      plan.push({ name, target: t, donor: d || null,
-        action: !d ? "keep (no donor)" : JSON.stringify(t) === JSON.stringify(d) ? "direct graft" : "align+crop/pad graft" });
-    }
-    return plan;
-  }
 };
