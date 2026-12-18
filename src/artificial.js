@@ -4,6 +4,8 @@
 export const Artificial = {
   // Hand-coded identity / permutation matrix.
   identity(n, perm = null) {
+    if (perm && (perm.length !== n || perm.some(p => p < 0 || p >= n)))
+      throw new RangeError("permutation out of range");
     return Array.from({length:n},(_,i)=>Array.from({length:n},(_,j)=>
       j === (perm ? perm[i] : i) ? 1 : 0));
   },
@@ -17,8 +19,10 @@ export const Artificial = {
   },
   // Hand-coded logic gates as weight rows [w1,w2,bias] with step activation.
   logicGate(name) {
-    return { AND:[1,1,-1.5], OR:[1,1,-0.5], NAND:[-1,-1,1.5],
+    const g = { AND:[1,1,-1.5], OR:[1,1,-0.5], NAND:[-1,-1,1.5],
              NOR:[-1,-1,0.5], NOT:[-1,0,0.5] }[name];
+    if (!g) throw new RangeError("unknown logic gate: " + name);
+    return g;
   },
   runGate(name, a, b = 0) {
     const [w1,w2,bias] = Artificial.logicGate(name);
@@ -44,6 +48,7 @@ export const Artificial = {
       let piv = i;
       for (let r = i+1; r < n; r++) if (Math.abs(M[r][i]) > Math.abs(M[piv][i])) piv = r;
       [M[i],M[piv]] = [M[piv],M[i]]; [v[i],v[piv]] = [v[piv],v[i]];
+      if (Math.abs(M[i][i]) < 1e-12) throw new Error("singular samples: hand guidance inconsistent or redundant");
       for (let r = i+1; r < n; r++) {
         const f = M[r][i] / M[i][i];
         for (let c = i; c < n; c++) M[r][c] -= f * M[i][c];
