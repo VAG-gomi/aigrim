@@ -52,3 +52,13 @@ alpha, held-out improves up to alpha 0.5) but 30 epochs overtrained it —
 full strength damages general text badly. Sweet spot alpha ~0.1-0.2:
 held-out ~13-21% better, general ~flat to 3% worse. A trade dialed
 small, not free intelligence; more layers/data/compute still needed.
+
+LoRA round 2 — early stopping + more varied data (`lora_early.py`,
+2026-12-21): 48 detention + 12 general-replay training sentences,
+8 validation paraphrases select the epoch (best epoch 14, early stop
+18), untouched held-out/general evaluated exact. Alpha 0.5: held-out
+779.35 (base 1173.78, previous adapter best 925.38), general 43.10
+(base 42.28, previous 43.62). Alpha 1.0: 873.36 / 63.41. Verdict:
+early stopping + replay beats round 1 on both axes at alpha 0.5 —
+held-out 34% better than base, general 2% worse. Still a trade,
+smaller than before; all-layer training remains open.
