@@ -28,3 +28,27 @@ gains. Magnitude is a nudge (~1%), not intelligence. Implementation
 note: it steers final hidden states, mathematically equal to adding an
 output-bias parameter b = alpha * (emb @ d) to the logits.
 Vocabulary-boost donor was leaky and rejected (keep host verdict).
+
+LoRA body-training proof (2026-12-21, `lora_qwen.py` + `lora_dial.py`,
+CPU NumPy, no GPU): AIGRIM `loraInit(896, 4864, rank=16)` adapter on the
+last block's MLP down_proj only, everything else frozen, gradients
+finite-difference checked exact, 24 varied detention training sentences,
+12 held-out paraphrases (disjoint templates), 12 general sentences,
+exact full-vocabulary PPL. Training used sampled softmax (2048
+candidates) for CPU feasibility; evaluation is exact.
+
+| alpha | LoRA held-out | LoRA general | random-adapter held-out | random general |
+|---|---|---|---|---|
+| 0 | 1173.78 | 42.28 | 1173.78 | 42.28 |
+| 0.05 | 1093.32 | 42.08 | 1178.19 | 42.51 |
+| 0.1 | 1026.15 | 42.23 | 1183.41 | 42.78 |
+| 0.2 | 925.38 | 43.62 | 1196.29 | 43.44 |
+| 0.35 | 842.55 | 48.62 | 1221.97 | 44.78 |
+| 0.5 | 827.85 | 57.78 | 1255.65 | 46.55 |
+| 1.0 | 1274.99 | 148.40 | 1433.68 | 56.10 |
+
+Verdict: body LoRA direction is real (beats random control at every
+alpha, held-out improves up to alpha 0.5) but 30 epochs overtrained it —
+full strength damages general text badly. Sweet spot alpha ~0.1-0.2:
+held-out ~13-21% better, general ~flat to 3% worse. A trade dialed
+small, not free intelligence; more layers/data/compute still needed.
