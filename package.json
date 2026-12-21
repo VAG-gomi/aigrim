@@ -1,53 +1,53 @@
 {
-    "description": "AIGRIM Sergeant: read another model weights, graft them into a host, stabilize with weight-space dial + retraining, prove on held-out evaluation",
-    "exports": {
-        ".": {
-            "default": "./src/aigrim.js",
-            "types": "./src/aigrim.d.ts"
-        },
-        "./artificial": {
-            "default": "./src/artificial.js",
-            "types": "./src/artificial.d.ts"
-        },
-        "./lora": {
-            "default": "./src/lora.js",
-            "types": "./src/lora.d.ts"
-        },
-        "./package.json": "./package.json",
-        "./sergeant": {
-            "default": "./src/sergeant.js",
-            "types": "./src/sergeant.d.ts"
-        },
-        "./sweep": {
-            "default": "./src/sweep.mjs",
-            "types": "./src/sweep.d.mts"
-        },
-        "./webgpu": {
-            "default": "./src/webgpu.js",
-            "types": "./src/webgpu.d.ts"
-        }
+  "description": "AIGRIM Sergeant: read another model weights, graft them into a host, stabilize with weight-space dial + retraining, prove on held-out evaluation",
+  "exports": {
+    ".": {
+      "default": "./src/aigrim.js",
+      "types": "./src/aigrim.d.ts"
     },
-    "files": [
-        "src",
-        "README.md",
-        "LICENSE",
-        "CHANGELOG.md"
-    ],
-    "keywords": [
-        "ai",
-        "ml",
-        "neural-network",
-        "deterministic",
-        "wasm",
-        "webgpu"
-    ],
-    "license": "MIT",
-    "main": "src/aigrim.js",
-    "name": "aigrim",
-    "scripts": {
-        "test": "node test/aigrim.test.mjs && node test/sergeant.test.mjs"
+    "./artificial": {
+      "default": "./src/artificial.js",
+      "types": "./src/artificial.d.ts"
     },
-    "type": "module",
-    "types": "src/aigrim.d.ts",
-    "version": "0.6.1"
+    "./lora": {
+      "default": "./src/lora.js",
+      "types": "./src/lora.d.ts"
+    },
+    "./package.json": "./package.json",
+    "./sergeant": {
+      "default": "./src/sergeant.js",
+      "types": "./src/sergeant.d.ts"
+    },
+    "./sweep": {
+      "default": "./src/sweep.mjs",
+      "types": "./src/sweep.d.mts"
+    },
+    "./webgpu": {
+      "default": "./src/webgpu.js",
+      "types": "./src/webgpu.d.ts"
+    }
+  },
+  "files": [
+    "src",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md"
+  ],
+  "keywords": [
+    "ai",
+    "ml",
+    "neural-network",
+    "deterministic",
+    "wasm",
+    "webgpu"
+  ],
+  "license": "MIT",
+  "main": "src/aigrim.js",
+  "name": "aigrim",
+  "scripts": {
+    "test": "node test/aigrim.test.mjs && node test/sergeant.test.mjs"
+  },
+  "type": "module",
+  "types": "src/aigrim.d.ts",
+  "version": "0.6.2"
 }

@@ -11,7 +11,9 @@ position, which was most of its 23 s/token).
 import json, struct, math, re, time, os
 import numpy as np
 
-HERE = os.path.expanduser('~/workspace/slm/qwen25-05b')
+HERE = os.environ.get('QWEN_DIR') or os.path.dirname(os.path.abspath(__file__))
+# Set QWEN_DIR to the folder holding model.safetensors/vocab.json/merges.txt
+# (download Qwen/Qwen2.5-0.5B-Instruct from HuggingFace, Apache-2.0).
 LAYERS, HEADS, KV_HEADS, HD, HIDDEN = 24, 14, 2, 64, 896
 GROUP = HEADS // KV_HEADS
 

@@ -1,0 +1,5 @@
+# Python side of the Qwen/AUREGRIM proofs. No torch needed.
+numpy>=1.24
+# Base model files (not pip): Qwen/Qwen2.5-0.5B-Instruct from HuggingFace
+# (model.safetensors, vocab.json, merges.txt), Apache-2.0. Point QWEN_DIR
+# at that folder. Adapter init: node make_lora_init.mjs

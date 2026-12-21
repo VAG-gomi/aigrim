@@ -13,7 +13,7 @@ with disjoint templates; general English sentences. Bar written first:
 held-out PPL must improve by more than general PPL worsens, and beat a
 random-adapter control (same init, B random instead of trained).
 """
-import json, math, time
+import json, math, os, time
 import numpy as np
 from qwen_kv import load_weights, encode, rms, qkv, attend, linear, LAYERS, HIDDEN
 
@@ -103,7 +103,8 @@ def rms_backward(x, w, g_out):
 
 class LoRA:
     def __init__(self, W):
-        init = json.load(open('/tmp/lora_init.json'))
+        init = json.load(open(os.environ.get('LORA_INIT', '/tmp/lora_init.json')))
+        # regenerate: node model/qwen-detention/make_lora_init.mjs
         self.A = np.array(init['A'], dtype=np.float32)   # rank x 4864
         self.B = np.array(init['B'], dtype=np.float32)   # 896 x rank, zero
         self.scale = init['alpha'] / init['rank']
