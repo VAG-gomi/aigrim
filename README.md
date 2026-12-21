@@ -103,3 +103,14 @@ the verdict is "keep host", never a forced graft. 1D tensors (biases,
 norms) graft too; cells with no donor counterpart stay exactly at host
 values. Honest limit: grafting transfers structure, not guaranteed
 intelligence; held-out evaluation decides.
+
+Cross-architecture proof (2026-12-21, `examples/cross-arch-graft.mjs`,
+DeepMLP(32) donor -> MLP(16) host, 40 labeled host examples, alpha chosen
+on validation, test opened once, 5 seeds): direct weight graft alone is
+NOT proven — naive graft circles 0.955 / spiral 0.555 and aligned graft
+0.955 / 0.555 match random-donor and shuffled-donor controls. Graft +
+distillation stabilization (teacher soft targets on unlabeled inputs)
+IS proven cross-architecture transfer: circles 0.935 host-only -> 0.999,
+spiral 0.555 -> 0.807, beating random-teacher controls (0.961 / 0.565).
+Lesson: donor knowledge crosses architectures through stabilization
+retraining, not through raw first-layer weights alone.
