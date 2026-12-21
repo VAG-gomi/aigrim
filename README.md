@@ -70,7 +70,10 @@ keeps PPL 10.1 at 4x compression. See examples/weightspace.mjs.
 
 Measured dial limits in `WeightSpace.limits(params)` / `WeightSpace.safeApply`:
 tiny (<5M) maxAlpha 0.5 (edits cannot create knowledge), small (<50M) 0.75,
-medium (50M-3B) sweetSpot 0.5 maxAlpha 0.75 hardStop 1.25, big (>3B) 0.5.
+medium (50M-3B) sweetSpot 0.15 maxAlpha 0.2 hardStop 0.5 (corrected
+2026-12-18 per Qwen audit; model-dependent — DistilGPT-2 tolerated 0.5,
+Qwen degrades by 0.25 and collapses at 0.5; conservative default, measure
+per model), big (>3B) sweetSpot 0.35 maxAlpha 0.5 hardStop 1.0.
 Forcing alpha past the limit collapses general text (measured DistilGPT-2:
 alpha 1.25 general PPL 707, alpha 3 general PPL ~2e9). safeApply clamps.
 
@@ -92,7 +95,11 @@ was never instruction-tuned.
 `graftPlan(targetShapes, donorShapes)` reports direct vs align+crop/pad
 grafts; `transplant(target, donor, alpha)` norm-matches donor scale to
 target RMS (no shock) and dials in at alpha; `stabilize(target, donor,
-retrain)` raises alpha gradually (0.1->1.0), retraining between steps and
-stopping if loss explodes. WeightSpace + retraining stabilize the new
-parameters inside the host model. Honest limit: grafting transfers
-structure, not guaranteed intelligence; held-out evaluation decides.
+retrain)` raises alpha gradually (0.1->1.0), retraining between steps —
+retraining accumulates, each step starts from the previous stabilized
+weights — and stops if loss explodes. The full `sergeant()` pipeline
+evaluates the host at alpha=0 first: if every graft is worse on held-out,
+the verdict is "keep host", never a forced graft. 1D tensors (biases,
+norms) graft too; cells with no donor counterpart stay exactly at host
+values. Honest limit: grafting transfers structure, not guaranteed
+intelligence; held-out evaluation decides.
