@@ -62,3 +62,5 @@ LoRA round 2 — early stopping + more varied data (`lora_early.py`,
 early stopping + replay beats round 1 on both axes at alpha 0.5 —
 held-out 34% better than base, general 2% worse. Still a trade,
 smaller than before; all-layer training remains open.
+
+CPU speed approach (no GPU): see `SPEED.md` in this folder — cache frozen activations, sampled softmax, batched positions (measured 1.9x), early stopping, KV cache; int8-in-NumPy measured as memory-only win.

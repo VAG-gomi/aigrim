@@ -7,7 +7,7 @@ weight-space dial + retraining, prove held-out. Other jobs remain.
 - src/sergeant.js graft pipeline (host baseline, keep-host verdict)
 - src/artificial.js hand-coded parameters (gates, synthesize, semantic)
 - src/lora.js body-training adapters (proof pending compute)
-- model/qwen-detention/ Qwen package, exam, concept donor, honest limits
+- model/qwen-detention/ Qwen package, exam, concept donor, LoRA rounds, SPEED.md (CPU no-GPU engineering approach, reuse checklist), honest limits
 - model/distilgpt2-donor/ restored donor scripts
 - ROADMAP.md 7 lacks tracked honestly; 20,000x NOT achieved
 ## Rules
