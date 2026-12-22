@@ -16,3 +16,5 @@ Medium limits: sweetSpot 0.15, maxAlpha 0.2, hardStop 0.5 (Qwen audit).
 Challenge-fix cycle: prove defects by running code, regression test, push.
 ## Verify
 npm test  # ALL TESTS PASS + SERGEANT TESTS PASS
+
+Method docs: docs/SERGEANT.md (graft+distill+controls), docs/DATA.md (disjoint splits), model/qwen-detention/SPEED.md (CPU), EXPERIMENTS.md (ledger).

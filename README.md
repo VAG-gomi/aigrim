@@ -114,3 +114,11 @@ IS proven cross-architecture transfer: circles 0.935 host-only -> 0.999,
 spiral 0.555 -> 0.807, beating random-teacher controls (0.961 / 0.565).
 Lesson: donor knowledge crosses architectures through stabilization
 retraining, not through raw first-layer weights alone.
+
+## Repository map
+- `src/` library: core, sergeant, artificial, lora, webgpu, sweep (+ TS types)
+- `docs/API.md` public API; `docs/SERGEANT.md` graft method; `docs/DATA.md` data recipe
+- `model/qwen-detention/` AUREGRIM-0.5B package: MODEL_CARD.md, SPEED.md, LoRA proofs
+- `model/distilgpt2-donor/` WeightSpace donor scripts
+- `EXPERIMENTS.md` measured ledger incl. failures; `ROADMAP.md` honest lacks
+- `AGENT.md` map for a new agent; verify with `npm test`
